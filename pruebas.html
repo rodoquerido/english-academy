@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas Passive Voice</title>
+<style>
+:root{--ink:#1a1a1a;--paper:#fff;--bg:#e9e4d6;--red:#b42a24}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.5}
+.bar{position:sticky;top:0;background:#1b1410;color:#f3e6c4;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:2}
+.bar b{font-family:monospace;letter-spacing:1px}
+.bar label{cursor:pointer}
+.bar button{font:inherit;padding:6px 12px;cursor:pointer}
+.page{background:var(--paper);max-width:800px;margin:20px auto;padding:30px 40px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.head{display:flex;justify-content:space-between;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:10px}
+.head .t{font-weight:bold;text-decoration:underline}
+.num{color:var(--red);font-weight:bold;font-size:18px}
+h3{font-size:13.5px;text-transform:uppercase;margin:16px 0 6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px}
+.cloze{border:2px solid #333;padding:10px 14px;font-family:"Times New Roman",serif;font-size:15.5px;line-height:2;text-align:justify}
+.ln{border-bottom:1px dotted #555;margin:14px 0 4px;height:16px}
+.notes div{font-family:"Times New Roman",serif;font-style:italic;font-size:15px}
+.key{display:none;color:#1f7a33;font-weight:bold}
+body.keys .key{display:inline}
+body.keys .ln{display:none}
+body.keys .keyblock{display:block}
+.keyblock{display:none;color:#1f7a33;margin:2px 0 8px}
+.blank{border-bottom:1px solid #333;display:inline-block;min-width:90px}
+@media (max-width:640px){.page{padding:18px 16px;margin:10px}.g{grid-template-columns:1fr}}
+@media print{.bar{display:none}body{background:#fff}.page{box-shadow:none;margin:0;max-width:none;page-break-after:always}}
+</style>
+</head>
+<body>
+<div class="bar"><b>PRUEBAS – PASSIVE VOICE (5TH YEAR)</b>
+  <label><input type="checkbox" id="k"> Mostrar respuestas</label>
+  <button onclick="print()">Imprimir</button></div>
+<div id="out"></div>
+<script src="pruebas.js"></script>
+<script src="corrector.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function render(t) {
+  const cz = Corrector.parseCloze(t.s2);
+  let h = `<div class="page"><div class="head"><div><div class="t">ENGLISH EXAM – 5TH YEAR</div>Student: ______________________</div><div class="num">${t.n ? 'PRUEBA ' + String(t.n).padStart(2,'0') : 'PRUEBA ORIGINAL'}</div></div>`;
+  h += `<h3>1) Distinguish between Active and Passive voice.</h3><div class="g">`;
+  t.s1.forEach((it, i) => h += `<div>___ ${i+1}. ${esc(it[0])} <span class="key">${it[1]}</span></div>`);
+  h += `</div><h3>2) Complete the text with the verbs in parenthesis in the correct tense in the active or passive voice.</h3><div class="cloze">`;
+  cz.parts.forEach(p => h += typeof p === 'number' ? `<span class="blank"><span class="key">${esc(cz.blanks[p].answers.join(' / '))}</span></span> (${esc(cz.blanks[p].verb)})` : esc(p));
+  h += `</div><h3>3) Re-write the following sentences into passive voice.</h3>`;
+  t.s3.forEach((r, i) => h += `<div>${i+1}. ${esc(r[0])}</div><div class="ln"></div><div class="keyblock">${esc(r[2])}</div>`);
+  h += `<h3>4) Use the notes below to write a description on ${esc(t.s4topic)} using passive voice.</h3><div class="notes">`;
+  t.s4.forEach(r => h += `<div><b>${esc(r[0])}</b> – ${esc(r[1])}</div>`);
+  h += `</div>`;
+  t.s4.forEach(r => h += `<div class="ln"></div><div class="keyblock">${esc(r[3])}</div>`);
+  return h + `</div>`;
+}
+document.getElementById('out').innerHTML = [...PRUEBAS, PRUEBA_ORIGINAL].map(render).join('');
+document.getElementById('k').onchange = e => document.body.classList.toggle('keys', e.target.checked);
+</script>
+</body>
+</html>

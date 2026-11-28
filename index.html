@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1b1410; --wood:#5a3a22; --wood2:#3b2615; --gold:#e8c170; --cream:#f3e6c4;
+  --ink:#1a1a1a; --red:#c8312b; --green:#2f7d3a; --paper:#fdfbf4; --line:#d8d2bf;
+  --pix:"Press Start 2P", monospace; --term:"VT323", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--cream)}
+body{
+  font-family:var(--term); font-size:20px; min-height:100vh;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,.025) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.025) 75%),
+    linear-gradient(45deg, rgba(255,255,255,.025) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.025) 75%);
+  background-size:16px 16px; background-position:0 0, 8px 8px;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:12px 16px 60px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.logo{font-family:var(--pix);font-size:13px;color:var(--gold);letter-spacing:1px;text-shadow:2px 2px 0 #000}
+.tools{display:flex;gap:8px}
+.tbtn{font-family:var(--pix);font-size:10px;color:var(--cream);background:var(--wood2);border:0;padding:8px 10px;cursor:pointer;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.45), inset 3px 3px 0 rgba(255,255,255,.12), 0 0 0 3px #000;text-decoration:none}
+.tbtn:hover{background:var(--wood)}
+
+/* ---------- ESCENARIO ---------- */
+.frame{padding:8px;background:var(--wood);box-shadow:0 0 0 4px #000, inset 0 0 0 4px var(--wood2), 8px 8px 0 4px rgba(0,0,0,.5)}
+.stage{position:relative;container-type:inline-size;background:#000}
+.pic{position:relative;overflow:hidden;aspect-ratio:2752/1536}
+.stage img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;transition:opacity .08s}
+.stage .pen{position:absolute;left:28%;top:66%;width:10%;height:12%;background-size:1000% 833.33%;background-position:31.11% 75%;
+  image-rendering:pixelated;display:none;pointer-events:none}
+.stage.writing .pen{display:block;animation:pen .22s steps(2) infinite}
+@keyframes pen{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(.25cqw,-.15cqw) rotate(-2deg)}100%{transform:translate(-.15cqw,.1cqw) rotate(1.5deg)}}
+.stage.shake{animation:shake .35s steps(3)}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-.6cqw,0)}75%{transform:translate(.6cqw,0)}}
+
+/* panel derecho sobre la imagen */
+.side{position:absolute;left:53%;right:3%;top:44%;bottom:26.5%;background:rgba(14,10,8,.86);
+  box-shadow:0 0 0 .35cqw #000, inset 0 0 0 .35cqw var(--gold);padding:1.3cqw 1.6cqw;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;gap:.6cqw;opacity:0;transform:scale(.96);transition:opacity .25s, transform .25s}
+.side.on{opacity:1;transform:none}
+.side .k{font-family:var(--pix);font-size:1.25cqw;color:var(--gold);line-height:1.6}
+.side .big{font-family:var(--pix);font-size:4.4cqw;color:#fff;text-shadow:.3cqw .3cqw 0 #000;line-height:1.1}
+.side .t{font-family:var(--term);font-size:2.2cqw;color:var(--cream);line-height:1.05}
+.side .stamp{font-family:var(--pix);font-size:1.6cqw;padding:.6cqw 1cqw;border:.35cqw solid currentColor;transform:rotate(-6deg);margin-top:.4cqw}
+.side .ok{color:#7be07f}.side .bad{color:#ff6b5e}
+.side .row{display:flex;gap:1cqw;flex-wrap:wrap;justify-content:center}
+.side{overflow:hidden}
+.side .chip{font-family:var(--term);font-size:1.9cqw;background:#2a1d14;padding:.2cqw .8cqw;box-shadow:0 0 0 .25cqw #000}
+
+/* cuadro de diálogo (sobre la barra negra de abajo de la imagen) */
+.dialog{position:absolute;left:8.6%;right:8.6%;top:77.5%;bottom:2.6%;padding:.9cqw 1.4cqw;cursor:pointer;overflow:hidden}
+.dialog .name{font-family:var(--pix);font-size:1.15cqw;color:var(--gold);margin-bottom:.5cqw}
+.dialog .txt{font-family:var(--term);font-size:2.55cqw;line-height:1.05;color:#fff;min-height:2em}
+.dialog .more{position:absolute;right:1.4cqw;bottom:.8cqw;font-family:var(--pix);font-size:1.2cqw;color:var(--gold);animation:blink .8s steps(2) infinite;display:none}
+.dialog.done .more{display:block}
+@keyframes blink{50%{opacity:0}}
+
+/* opciones */
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:16px 0 4px;min-height:10px}
+.btn{font-family:var(--pix);font-size:12px;line-height:1.5;color:#1b1410;background:var(--gold);border:0;padding:12px 16px;cursor:pointer;
+  box-shadow:inset -4px -4px 0 #a9813a, inset 4px 4px 0 #fff2c2, 0 0 0 4px #000, 6px 6px 0 4px rgba(0,0,0,.5)}
+.btn:hover{filter:brightness(1.08)} .btn:active{transform:translate(3px,3px);box-shadow:inset -4px -4px 0 #a9813a, inset 4px 4px 0 #fff2c2, 0 0 0 4px #000}
+.btn.alt{background:#c9b48a}
+.btn:focus-visible,.tbtn:focus-visible{outline:3px dashed #fff;outline-offset:5px}
+.name-in{font-family:var(--pix);font-size:13px;padding:12px;background:#111;color:#fff;border:0;box-shadow:0 0 0 4px #000, inset 0 0 0 3px var(--gold);width:min(320px,100%)}
+
+/* ---------- HOJA DE PRUEBA ---------- */
+.sheet{display:none;margin-top:22px;background:var(--paper);color:var(--ink);font-family:Arial, Helvetica, sans-serif;font-size:15.5px;line-height:1.55;
+  padding:28px 34px 34px;box-shadow:0 0 0 4px #000, 10px 10px 0 4px rgba(0,0,0,.45);position:relative}
+.sheet.on{display:block}
+.sheet:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 31px, rgba(0,0,0,.025) 31px 32px);pointer-events:none}
+.exhead{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
+.exhead b{font-size:15px;text-decoration:underline}
+.exhead .r{text-align:right;font-weight:bold;font-size:13px}
+.exnum{font-family:var(--pix);font-size:11px;color:var(--red);margin-top:6px}
+.sheet h3{font-size:14.5px;margin:22px 0 10px;text-transform:uppercase}
+.s1grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+.s1row{display:flex;align-items:center;gap:8px}
+.ap{width:46px;text-align:center;text-transform:uppercase}
+.sheet input.w{font-family:"Comic Sans MS","Chalkboard SE","Marker Felt",cursive;font-size:16px;color:#1d3b8f;border:0;border-bottom:2px dotted #555;background:rgba(255,255,220,.6);padding:2px 4px}
+.sheet input.w:focus{outline:none;background:#fff7c2;border-bottom-color:#1d3b8f}
+.cloze{border:2px solid #333;padding:14px 16px;font-family:"Times New Roman",Times,serif;font-size:16.5px;line-height:2.15;text-align:justify}
+.cloze input.w{width:150px}
+.cloze .vb{font-style:italic}
+.s3item{margin:0 0 14px}
+.s3item .q{margin-bottom:4px}
+.s3item input.w,.s4item input.w{width:100%}
+.notes{margin:4px 0 10px}
+.s4item{margin:0 0 12px}
+.s4item .q{font-family:"Times New Roman",serif;font-style:italic;font-size:16.5px}
+.s4item .q b{font-style:normal}
+.submit{display:flex;justify-content:center;margin-top:26px}
+.hint{font-size:13px;color:#6b6250;margin:-4px 0 8px}
+
+/* ---------- CORRECCIÓN ---------- */
+.res{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:2px solid #333;padding-bottom:12px;margin-bottom:6px}
+.notaBox{font-family:var(--pix);font-size:28px;color:var(--red);border:4px solid var(--red);padding:10px 14px;transform:rotate(-4deg)}
+.notaBox.ok{color:var(--green);border-color:var(--green)}
+.res .info{flex:1;min-width:200px}
+.res .info .st{font-family:var(--pix);font-size:13px;margin-bottom:6px}
+.secsum{font-size:14px;color:#444}
+.citem{border-left:5px solid var(--line);padding:6px 0 6px 12px;margin:10px 0}
+.citem.bad{border-left-color:var(--red);background:rgba(200,49,43,.04)}
+.citem.half{border-left-color:#d79a1e;background:rgba(215,154,30,.06)}
+.citem.good{border-left-color:var(--green)}
+.citem .h{font-weight:bold}
+.citem .mk{font-family:var(--pix);font-size:10px;margin-left:6px}
+.mk.g{color:var(--green)} .mk.b{color:var(--red)} .mk.m{color:#b37a00}
+.citem .line{margin:2px 0}
+.citem .yours{color:#1d3b8f;font-family:"Comic Sans MS","Chalkboard SE",cursive}
+.citem .yours.x{text-decoration:line-through;text-decoration-color:var(--red)}
+.citem .fix{color:var(--green);font-weight:bold}
+.citem ul{margin:4px 0 2px 18px;padding:0}
+.citem li{margin:2px 0}
+.citem details summary{cursor:pointer;color:#555;font-size:14px}
+.why{font-size:14.5px;color:#333}
+.box{border:3px solid #333;padding:12px 16px;margin-top:20px;background:#fffbe6}
+.box h4{margin:0 0 8px;font-family:var(--pix);font-size:12px}
+.box li{margin:4px 0}
+.clock td{padding:3px 10px 3px 0;vertical-align:top}
+
+@media (max-width:720px){
+  body{font-size:18px}
+  .pic{aspect-ratio:2752/1180}
+  .stage img.bg{object-position:top;height:130.2%}
+  .stage .pen{top:85.9%;height:15.6%}
+  .side{top:46%;bottom:4%;left:50%}
+  .side .k{font-size:2cqw}.side .t{font-size:3.2cqw}.side .chip{font-size:3cqw}.side .big{font-size:6.5cqw}.side .stamp{font-size:2.4cqw}
+  .dialog{position:static;background:#0b0b0b;box-shadow:inset 0 0 0 3px var(--gold);padding:12px 14px 22px;min-height:96px;margin-top:8px;position:relative;left:0;right:0;top:0;bottom:0}
+  .dialog .name{font-size:10px}.dialog .txt{font-size:21px}.dialog .more{font-size:10px;right:10px;bottom:6px}
+  .sheet{padding:18px 16px 24px;font-size:15px}
+  .s1grid{grid-template-columns:1fr}
+  .cloze input.w{width:120px}
+  .btn{font-size:10px;padding:11px 12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">★ ENGLISH ACADEMY · PASSIVE VOICE</div>
+    <div class="tools">
+      <button class="tbtn" id="snd" title="Sonido">♪ ON</button>
+      <a class="tbtn" href="pruebas.html" target="_blank">PRUEBAS</a>
+      <button class="tbtn" id="reset" title="Volver al inicio">↺ INICIO</button>
+    </div>
+  </div>
+
+  <div class="frame" id="frame">
+    <div class="stage" id="stage">
+      <div class="pic">
+      <img class="bg" id="imgA" src="img/profe-normal.jpg" alt="La profesora Miss Harvard">
+      <div class="pen" id="pen" style="background-image:url(img/profe-anota.jpg)"></div>
+      <div class="side" id="side"></div>
+      </div>
+      <div class="dialog" id="dialog">
+        <div class="name">MISS HARVARD</div>
+        <div class="txt" id="txt"></div>
+        <div class="more">▼</div>
+      </div>
+    </div>
+  </div>
+  <div class="choices" id="choices"></div>
+
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<!-- precarga -->
+<div style="display:none"><img src="img/profe-anota.jpg" alt=""><img src="img/profe-enojada.jpg" alt=""><img src="img/profe-sonrie.jpg" alt=""></div>
+
+<script src="pruebas.js"></script>
+<script src="corrector.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
