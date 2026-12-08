@@ -127,7 +127,19 @@ body{
 .box li{margin:4px 0}
 .clock td{padding:3px 10px 3px 0;vertical-align:top}
 
+
+/* ---------- PRUEBA DE REDES SOCIALES ---------- */
+.rq{margin:0 0 18px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.rq .q{font-weight:bold;margin-bottom:6px}
+.rq .opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+.rq label.op{display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:3px 6px}
+.rq label.op:hover{background:#fff7c2}
+.rq input[type=radio]{margin-top:5px;accent-color:#1d3b8f;width:17px;height:17px;flex:none}
+.rq input.w{width:min(320px,100%)}
+.sheet .tag{font-family:var(--pix);font-size:9px;color:#6b6250;margin-left:6px}
+
 @media (max-width:720px){
+  .rq .opts{grid-template-columns:1fr}
   body{font-size:18px}
   .pic{aspect-ratio:2752/1180}
   .stage img.bg{object-position:top;height:130.2%}
@@ -146,7 +158,7 @@ body{
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div class="logo">★ ENGLISH ACADEMY · PASSIVE VOICE</div>
+    <div class="logo" id="logo">★ ENGLISH ACADEMY</div>
     <div class="tools">
       <button class="tbtn" id="snd" title="Sonido">♪ ON</button>
       <a class="tbtn" href="pruebas.html" target="_blank">PRUEBAS</a>
@@ -177,6 +189,7 @@ body{
 <div style="display:none"><img src="img/profe-anota.jpg" alt=""><img src="img/profe-enojada.jpg" alt=""><img src="img/profe-sonrie.jpg" alt=""></div>
 
 <script src="pruebas.js"></script>
+<script src="redes.js"></script>
 <script src="corrector.js"></script>
 <script src="juego.js"></script>
 </body>
