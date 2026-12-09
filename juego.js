@@ -21,7 +21,7 @@ let mood = 'normal';
 /* ---------------- almacenamiento ---------------- */
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(st) { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
-const state = Object.assign({ history: [], name: '', vueltas: 0, redesUso: {} }, load());
+const state = Object.assign({ history: [], name: '', vueltas: 0 }, load());
 
 /* ---------------- sonido retro ---------------- */
 let soundOn = true, actx = null;
@@ -278,221 +278,16 @@ function renderCorrection(test, g, label) {
   sheet.innerHTML = h; sheet.classList.add('on');
 }
 
-/* =====================================================================
-   NUEVA TEMÁTICA: VOCABULARIO Y VERBOS DE REDES SOCIALES (ver redes.js)
-   3 pruebas cortas de 20 preguntas → promedio 9 o más → prueba final
-   → con 9,5 o más en la final se gana el juego.
-   ===================================================================== */
-const R_PREGUNTAS = 20;
-const R_PASE_FINAL = 9;      // promedio mínimo de las 3 pruebas cortas
-const R_GANA = 9.5;          // nota mínima en la prueba final para ganar
-const R_MIN = 15;            // minutos por prueba corta
-const R_PRUEBAS = [
-  { cat: 'vocab', nombre: 'PRUEBA 1 · VOCABULARIO' },
-  { cat: 'conect', nombre: 'PRUEBA 2 · CONECTORES Y EXPRESIONES' },
-  { cat: 'verbos', nombre: 'PRUEBA 3 · VERBOS' },
-];
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const normR = s => String(s || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[.,!?;:"]/g, ' ').replace(/\s+/g, ' ').trim();
-
-// elige n preguntas de un bloque: primero las nunca usadas, luego las más viejas
-function pickQ(cat, n, excluir) {
-  const uso = state.redesUso || (state.redesUso = {});
-  const pool = shuffle(REDES[cat].items.filter(it => !excluir.has(it.id)));
-  pool.sort((a, b) => (uso[a.id] || 0) - (uso[b.id] || 0));
-  return pool.slice(0, n);
-}
-function usarQ(qs) { const t = Date.now(); qs.forEach(it => { state.redesUso[it.id] = t; }); save(state); }
-
-function renderQuiz(qs, nombre, label) {
-  let h = `<div class="exhead"><div><b>ENGLISH TEST – SOCIAL MEDIA</b><div>Student: <span style="font-family:'Comic Sans MS',cursive;color:#1d3b8f">${esc(state.name)}</span></div><div class="exnum">${esc(nombre)} · ${esc(label)}</div></div>
-    <div class="r">ENGLISH ACADEMY<br>TALKING ABOUT SOCIAL MEDIA</div></div>`;
-  h += `<div class="hint">Elegí la opción correcta o escribí la respuesta. Cada pregunta vale 0,5 punto.</div>`;
-  qs.forEach((it, i) => {
-    h += `<div class="rq"><div class="q">${i + 1}. ${esc(it.q)}${it.w ? '<span class="tag">ESCRIBÍ</span>' : ''}</div>`;
-    if (it.w) h += `<input class="w" data-i="${i}" autocomplete="off" spellcheck="false" aria-label="Respuesta ${i + 1}">`;
-    else h += `<div class="opts">${it._ops.map(o => `<label class="op"><input type="radio" name="r${i}" value="${esc(o)}" data-i="${i}"> <span>${esc(o)}</span></label>`).join('')}</div>`;
-    h += `</div>`;
-  });
-  h += `<div class="submit"><button class="btn" id="entregar">▶ ENTREGAR PRUEBA</button></div>`;
-  sheet.innerHTML = h; sheet.classList.add('on');
-  const inputs = [...sheet.querySelectorAll('input.w')];
-  inputs.forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('entregar').focus(); } }));
-}
-function collectQuiz(qs) {
-  return qs.map((it, i) => {
-    if (it.w) return sheet.querySelector(`input.w[data-i="${i}"]`).value;
-    const r = sheet.querySelector(`input[name="r${i}"]:checked`); return r ? r.value : '';
-  });
-}
-function gradeQuiz(qs, ans) {
-  const items = qs.map((it, i) => {
-    const user = String(ans[i] || '').trim();
-    const correct = it.w ? it.w[0] : it.o[0];
-    const ok = it.w ? it.w.some(w => normR(w) === normR(user)) : user === it.o[0];
-    return { it, user, correct, ok };
-  });
-  const bien = items.filter(x => x.ok).length;
-  return { items, bien, nota: Math.round(bien / qs.length * 100) / 10 };
-}
-function quizPanel(nombre, label, secs) {
-  const left = R_MIN * 60 - secs;
-  const t = left >= 0 ? `${pad(Math.floor(left / 60))}:${pad(left % 60)}` : '¡TIEMPO!';
-  panel(`<div class="k">${esc(nombre)}</div><div class="t">${esc(label)}</div><div class="big" style="font-size:3.2cqw">${t}</div><div class="k" style="font-size:1cqw">TIEMPO RESTANTE</div>`);
-}
-
-async function takeQuiz(qs, nombre, label, minNota) {
-  usarQ(qs);
-  qs.forEach(it => { if (!it.w) it._ops = shuffle(it.o); });
-  renderQuiz(qs, nombre, label);
-  setMood('normal');
-  let secs = 0; quizPanel(nombre, label, 0);
-  clearInterval(timerInt);
-  timerInt = setInterval(() => { secs++; quizPanel(nombre, label, secs); if (secs === R_MIN * 60) blip(330, 0.4, 'square', 0.05); }, 1000);
-  choices.innerHTML = '';
-  typeText(`${nombre}: ${qs.length} preguntas, ${R_MIN} minutos. Leé con atención y, cuando termines, entregá.`);
-  setTimeout(() => sheet.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
-  const anim = setInterval(() => { if (!typing && Math.random() < 0.5) { writing(true); setTimeout(() => writing(false), 1200); } }, 5000);
-
-  let ans;
-  while (true) {
-    await new Promise(res => { $('entregar').onclick = res; });
-    ans = collectQuiz(qs);
-    const blanks = ans.filter(v => !String(v || '').trim()).length;
-    if (!blanks) break;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    const r = await ask(`Tenés ${blanks} ${blanks === 1 ? 'pregunta' : 'preguntas'} sin responder. ¿Entregás igual?`, ['Seguir completando', 'Entregar igual'], 'normal');
-    if (r === 'Entregar igual') break;
-    typeText('Bien, seguí. Una pregunta en blanco nunca suma.');
-    sheet.scrollIntoView({ behavior: 'smooth' });
-  }
-  clearInterval(timerInt); clearInterval(anim);
-  sheet.querySelectorAll('input').forEach(i => i.disabled = true);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  choices.innerHTML = '';
-  panel(`<div class="k">CORRIGIENDO</div><div class="big" style="font-size:3cqw">✎ ✎ ✎</div>`);
-  writing(true);
-  await typeText('Mmm... a ver, a ver... dejame corregir...');
-  writing(true);
-  for (let i = 0; i < 6; i++) { blip(300 + i * 40, 0.04, 'triangle', 0.03); await wait(320); }
-  writing(false);
-
-  const g = gradeQuiz(qs, ans);
-  const ok = g.nota >= minNota;
-  setMood(ok ? 'sonrie' : 'enojada');
-  if (!ok) shake();
-  jingle(ok);
-  panel(`<div class="k">${esc(nombre)}</div><div class="big ${ok ? 'ok' : 'bad'}">${fmtNota(g.nota)}</div><div class="t">sobre 10 · ${g.bien}/${qs.length} bien</div><div class="stamp ${ok ? 'ok' : 'bad'}">${ok ? 'MUY BIEN' : 'A REPASAR'}</div>`);
-  renderQuizCorrection(qs, g, nombre, label, minNota);
-  let msg;
-  if (g.nota === 10) msg = `¡${fmtNota(g.nota)}! ¡Perfecto, ${state.name}! No tengo nada para corregirte.`;
-  else if (ok) msg = `Sacaste ${fmtNota(g.nota)}. ¡Muy bien, ${state.name}! Igual mirá abajo las ${qs.length - g.bien} que te equivocaste.`;
-  else msg = `Sacaste ${fmtNota(g.nota)}. Acá necesito ${fmtNota(minNota)} o más. Mirá la corrección: te explico cada error.`;
-  await typeText(msg);
-  choices.innerHTML = `<button class="btn" id="vercor">▼ VER CORRECCIÓN</button>`;
-  $('vercor').onclick = () => sheet.scrollIntoView({ behavior: 'smooth' });
-  await new Promise(res => { $('seguir').onclick = res; });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  sheet.classList.remove('on');
-  return g;
-}
-
-function renderQuizCorrection(qs, g, nombre, label, minNota) {
-  const ok = g.nota >= minNota;
-  let h = `<div class="exhead"><div><b>CORRECCIÓN – ${esc(nombre)}</b><div>Student: ${esc(state.name)} · ${esc(label)}</div></div><div class="r">Miss Harvard</div></div>`;
-  h += `<div class="res"><div class="notaBox ${ok ? 'ok' : ''}">${fmtNota(g.nota)}/10</div><div class="info"><div class="st" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${g.bien} de ${qs.length} bien <span style="color:#555">(acá se necesita ${fmtNota(minNota)})</span></div>`;
-  h += `<div class="secsum">Primero van los errores, después las que hiciste bien.</div></div></div>`;
-  const orden = g.items.map((x, i) => ({ ...x, n: i + 1 })).sort((a, b) => a.ok - b.ok);
-  orden.forEach(x => {
-    h += `<div class="citem ${x.ok ? 'good' : 'bad'}"><div class="h">${x.n}. <span style="font-weight:normal">${esc(x.it.q)}</span> ${x.ok ? '<span class="mk g">✓ BIEN</span>' : '<span class="mk b">✗</span>'}</div>`;
-    if (x.ok) h += `<div class="line">Pusiste: <span class="yours">${esc(x.user)}</span></div><details><summary>¿Por qué está bien?</summary><div class="why">${x.it.e}</div></details>`;
-    else h += `<div class="line">Qué pusiste: <span class="yours x">${esc(x.user) || '(en blanco)'}</span> ❌</div><div class="line">Respuesta correcta: <span class="fix">${esc(x.correct)}</span> ✅</div><div class="line why"><b>Explicación:</b> ${x.it.e}</div>`;
-    h += `</div>`;
-  });
-  h += `<div class="box"><h4>💡 PARA RECORDAR</h4><ul>
-    <li><b>because</b> + oración · <b>because of</b> + sustantivo ("because of the noise").</li>
-    <li><b>before / after / instead of</b> + verbo con <b>-ing</b> ("before posting").</li>
-    <li><b>so</b> da la consecuencia; <b>because</b> da la causa.</li>
-    <li><b>make / help</b> + persona + verbo base, sin <i>to</i> ("it helps me relax").</li>
-    <li><b>avoid, keep, enjoy, stop</b> + -ing · <b>want, need, decide, forget</b> + to + verbo.</li></ul></div>`;
-  h += `<div class="submit"><button class="btn" id="seguir">▶ CONTINUAR</button></div>`;
-  sheet.innerHTML = h; sheet.classList.add('on');
-}
-
-async function cursoRedes() {
-  $('logo').textContent = '★ ENGLISH ACADEMY · SOCIAL MEDIA';
-  panel(`<div class="k">NUEVA PRUEBA</div><div class="t">Social media: vocabulary & verbs</div><div class="row"><span class="chip">feed</span><span class="chip">boundary</span><span class="chip">to scroll</span></div>`);
-  await say('¡Genial! Esta prueba se basa en la mini clase "Talking About Social Media and Your Life": la charla de Sophia y Jake sobre las redes sociales.', 'sonrie');
-  await say(`Las reglas: te tomo 3 pruebas cortas de ${R_PREGUNTAS} preguntas. Una de vocabulario, una de conectores y expresiones, y una de verbos.`, 'normal');
-  await say(`Solo si el promedio de las tres te da ${fmtNota(R_PASE_FINAL)} o más, pasás a la prueba final. Y en la final, con ${fmtNota(R_GANA)} o más... ¡ganás el juego!`, 'normal');
-
-  while (true) {
-    state.vueltas++; save(state);
-    const usadas = new Set();
-    const notas = [];
-    for (let k = 0; k < R_PRUEBAS.length; k++) {
-      const P = R_PRUEBAS[k];
-      const qs = pickQ(P.cat, R_PREGUNTAS, usadas); qs.forEach(q => usadas.add(q.id));
-      notas.push((await takeQuiz(qs, P.nombre, `Prueba corta ${k + 1} de 3`, R_PASE_FINAL)).nota);
-      if (k < R_PRUEBAS.length - 1) {
-        const prom = notas.reduce((a, b) => a + b, 0) / notas.length;
-        await say(`Vas con un promedio de ${fmtNota(prom)}. ${prom >= R_PASE_FINAL ? '¡Seguí así!' : `Recordá que para el final necesitás ${fmtNota(R_PASE_FINAL)} de promedio.`} Vamos con la siguiente.`, prom >= R_PASE_FINAL ? 'sonrie' : 'normal');
-      }
-    }
-    const prom = Math.round(notas.reduce((a, b) => a + b, 0) / notas.length * 100) / 100;
-    const chips = notas.map((n, i) => `<span class="chip">P${i + 1}: ${fmtNota(n)}</span>`).join('');
-    let fin = null;
-    if (prom < R_PASE_FINAL) {
-      panel(`<div class="k">PROMEDIO</div><div class="row">${chips}</div><div class="big bad" style="font-size:3.4cqw">${prom.toFixed(2).replace('.', ',')}</div><div class="stamp bad">SIN FINAL</div>`);
-      shake(); jingle(false);
-      await say(`Tu promedio es ${prom.toFixed(2).replace('.', ',')}. Para la prueba final necesitás ${fmtNota(R_PASE_FINAL)} o más. Repasá las correcciones y volvé a intentarlo.`, 'enojada');
-    } else {
-      panel(`<div class="k">PROMEDIO</div><div class="row">${chips}</div><div class="big ok" style="font-size:3.4cqw">${prom.toFixed(2).replace('.', ',')}</div><div class="stamp ok">¡A LA FINAL!</div>`);
-      jingle(true);
-      await say(`¡Promedio ${prom.toFixed(2).replace('.', ',')}! Te ganaste el pase a la prueba final.`, 'sonrie');
-      await say(`La final mezcla todo: vocabulario, conectores, verbos y preguntas sobre el video. Son ${R_PREGUNTAS} preguntas nuevas y necesitás ${fmtNota(R_GANA)} para ganar. ¡Concentración!`, 'normal');
-      const qs = shuffle([...pickQ('vocab', 5, usadas), ...pickQ('conect', 5, usadas), ...pickQ('verbos', 5, usadas), ...pickQ('video', 5, usadas)]);
-      fin = await takeQuiz(qs, 'PRUEBA FINAL', 'Para ganar el juego', R_GANA);
-      if (fin.nota >= R_GANA) {
-        panel(`<div class="k">★ ★ ★ ★ ★</div><div class="big ok" style="font-size:3.6cqw">¡GANASTE!</div><div class="t">Final: ${fmtNota(fin.nota)} · Promedio: ${prom.toFixed(2).replace('.', ',')}</div><div class="stamp ok">CAMPEÓN DE LAS REDES</div>`);
-        jingle(true); setTimeout(() => jingle(true), 800);
-        await say(`¡${state.name}, sacaste ${fmtNota(fin.nota)} en la final! ¡GANASTE EL JUEGO! Sabés hablar de redes sociales en inglés como un experto. Estoy muy orgullosa.`, 'sonrie');
-      } else {
-        panel(`<div class="k">PRUEBA FINAL</div><div class="big bad">${fmtNota(fin.nota)}</div><div class="t">Necesitabas ${fmtNota(R_GANA)}</div><div class="stamp bad">CASI...</div>`);
-        await say(`Sacaste ${fmtNota(fin.nota)} en la final. ¡Estuviste cerca! Para ganar el juego necesitás ${fmtNota(R_GANA)}. Repasá la corrección y probá otra vez.`, 'enojada');
-      }
-    }
-    const gano = fin && fin.nota >= R_GANA;
-    const otra = await ask(gano ? '¿Querés jugar de nuevo con preguntas nuevas?' : '¿Volvemos a intentarlo con 3 pruebas nuevas?', ['¡Sí, otra vez!', 'Por hoy, no'], gano ? 'sonrie' : 'normal');
-    if (otra !== 'Por hoy, no') { await say('¡Muy bien! Te preparo pruebas con preguntas que todavía no hiciste.', 'sonrie'); continue; }
-    await say(`¡Buen trabajo hoy, ${state.name}! Cuando quieras, volvés y seguimos practicando.`, 'sonrie');
-    choices.innerHTML = `<button class="btn" id="again">▶ VOLVER A EMPEZAR</button>`;
-    await new Promise(res => { $('again').onclick = res; });
-  }
-}
-
 /* ---------------- FLUJO PRINCIPAL ---------------- */
-const OP_PASIVA = 'Voz pasiva (la prueba de siempre)';
-const OP_REDES = 'Nueva prueba sobre vocabulario y verbos de redes sociales';
 let running = false;
 async function main() {
   if (running) return; running = true;
   sheet.classList.remove('on'); panel(null);
   setMood('normal');
-  panel(`<div class="k">ENGLISH CLASS</div><div class="t">¿Qué estudiamos hoy?</div><div class="row"><span class="chip">Passive voice</span><span class="chip">Social media</span></div>`);
+  panel(`<div class="k">ENGLISH CLASS</div><div class="t">Passive Voice</div><div class="k" style="color:#fff">TO BE + PARTICIPLE</div><div class="row"><span class="chip">is made</span><span class="chip">was invented</span></div>`);
   if (!state.name) { state.name = await askName(); save(state); }
 
-  await say(`¡Bienvenido a mi clase, ${state.name}! Hoy tenés dos temáticas para cursar.`, 'sonrie');
-  const tema = await ask('¿Cuál elegís? La de siempre, voz pasiva, o la nueva prueba sobre vocabulario y verbos de redes sociales.', [OP_PASIVA, OP_REDES], 'normal');
-  if (tema === OP_REDES) return cursoRedes();
-  await cursoPasiva();
-}
-
-async function cursoPasiva() {
-  $('logo').textContent = '★ ENGLISH ACADEMY · PASSIVE VOICE';
-  panel(`<div class="k">ENGLISH CLASS</div><div class="t">Passive Voice</div><div class="k" style="color:#fff">TO BE + PARTICIPLE</div><div class="row"><span class="chip">is made</span><span class="chip">was invented</span></div>`);
-  await say('¡Voz pasiva! Vamos a practicar.', 'sonrie');
+  await say(`¡Bienvenido a mi clase, ${state.name}! Vamos a practicar.`, 'sonrie');
   while (true) {
     const r = await ask('¿Te tomo prueba?', ['¡Sí!', 'No'], 'normal');
     if (r !== 'No') break;
